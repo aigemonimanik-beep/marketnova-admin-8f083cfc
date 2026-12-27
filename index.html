@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
 <script>
 "use strict";
 const MODE="admin", NS="mnnp-e269d67b5478", MK=["49fc8b545192ad90", "74439f7b05d878be", "2fc29da49a10acb0", "03b1e14b35cf4ad1"].join(""), ADMIN_SECRET="FYRGX1NEuV7PpkZcV0q5qNtObOZZc39nPPXsg33bKj0";
-const API_BASE=""; // নিরাপদ সার্ভার (Cloudflare Worker) চালু হলে এখানে তার লিংক বসবে
+const API_BASE="https://marketnova-number-panel-api.marketnova.workers.dev"; // নিরাপদ সার্ভার
 const DB="https://mantledb.sh/v2/"+NS+"/";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let S={settings:null,users:{},withdraws:[],allocs:[],otps:[],logs:[]}, me=null, view="dash", msg="", err="";
@@ -193,8 +193,8 @@ function adminMain(){
   if(view==="panelapi")return `<h2>প্যানেল API</h2><div class="card">
     <p>${S.settings.masterSet?"✅ মাস্টার প্যানেল API Key বসানো আছে (গোপনভাবে সেভ করা, কেউ দেখতে পাবে না)।":"⚠️ মাস্টার প্যানেল API Key এখনো বসানো হয়নি।"}</p>
     <label>মাস্টার প্যানেল API Key</label><input id="a_master" type="password" placeholder="এখানে আপনার প্যানেল API Key বসান">
-    <button onclick="saveMaster()">সেভ করুন</button>
-    <p class="muted">Key শুধু এই অ্যাডমিন প্যানেল থেকে বসানো যায়। ইউজাররা কখনো এই Key দেখতে পাবে না। আসল নাম্বার/OTP চালু হতে নিরাপদ সার্ভার সংযোগ লাগবে — সেটা হলেই টেস্ট করা যাবে।</p></div>`;
+    <button onclick="saveMaster()">সেভ করুন</button> <button class="ghost" onclick="testMaster()">🔌 টেস্ট করুন</button>
+    <p class="muted">Key শুধু এই অ্যাডমিন প্যানেল থেকে বসানো যায়। ইউজাররা কখনো এই Key দেখতে পাবে না। নিরাপদ সার্ভার চালু আছে। Key বসিয়ে সেভ করুন, তারপর টেস্ট করুন বাটনে চাপ দিন।</p></div>`;
   if(view==="rates")return `<h2>রেট ও অ্যাক্সেস</h2><div class="card">
     <label>প্রতি OTP রেট (টাকা)</label><input id="a_rate" type="number" step="0.01" value="${S.settings.otpRate}">
     <label>সর্বনিম্ন উইথড্র (টাকা)</label><input id="a_min" type="number" value="${S.settings.minWithdraw}">
@@ -222,6 +222,9 @@ function adminMain(){
     <input type="file" id="b_file" accept=".json"><button class="ghost" onclick="restoreBackup()">ফেরত আনুন</button></div>`;
   return "";
 }
+async function testMaster(){try{const r=await fetch(API_BASE+"/api/admin/test-master",{method:"POST",headers:{"X-Admin-Secret":ADMIN_SECRET}});const d=await r.json().catch(()=>({}));
+  if(r.ok&&d.ok)flash("✅ টেস্ট সফল ভাই। মাস্টার API কাজ করছে, "+(d.services??"")+"টি সার্ভিস পাওয়া গেছে। এখন আসল নাম্বার/OTP আসবে।");
+  else flash("",(d.error||"টেস্ট হয়নি ভাই। Key ঠিকমতো বসিয়ে সেভ করে আবার টেস্ট করুন।"))}catch(e){flash("","সার্ভারে পৌঁছানো যায়নি ভাই, একটু পরে আবার টেস্ট করুন।")}}
 async function saveMaster(){const k=$("#a_master").value.trim();if(!k)return flash("","Key বসান ভাই।");
   S.settings.masterEnc=await encMaster(k);S.settings.masterSet=true;await saveSettings();flash("মাস্টার API Key গোপনভাবে সেভ হয়েছে ভাই।")}
 async function saveRates(){S.settings.otpRate=Number($("#a_rate").value)||0;S.settings.minWithdraw=Number($("#a_min").value)||0;
